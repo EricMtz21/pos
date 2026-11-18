@@ -48,7 +48,27 @@ export const CATALOGO = [
   { code: '7502260410053', name: 'Póster anime A2', gross: 14900, cost: 6000, objetivo: 25, peso: 9 },
   // Los libros no causan IVA en México: el manga entra a tasa 0 y el ticket lo desglosa aparte.
   { code: '9786075295473', name: 'Manga Chainsaw Man Vol. 1', gross: 19900, cost: 12500, objetivo: 14, peso: 10, tax: 0 },
-  { code: '9786075290218', name: 'Manga Jujutsu Kaisen Vol. 1', gross: 19900, cost: 12500, objetivo: 11, peso: 9, tax: 0 }
+  { code: '9786075290218', name: 'Manga Jujutsu Kaisen Vol. 1', gross: 19900, cost: 12500, objetivo: 11, peso: 9, tax: 0 },
+
+  // ── Mismo código de barras (ej. variantes de playeras) ──
+  { code: '7501000999015', name: 'Playera Anime Talla CH (Código compartido)', gross: 29900, cost: 16000, objetivo: 8, peso: 6 },
+  { code: '7501000999015', name: 'Playera Anime Talla M (Código compartido)', gross: 29900, cost: 16000, objetivo: 10, peso: 8 },
+  { code: '7501000999015', name: 'Playera Anime Talla G (Código compartido)', gross: 32900, cost: 17500, objetivo: 5, peso: 5 },
+
+  // ── Mismo código de barras (Bebidas Ramune sabores) ──
+  { code: '7501055300020', name: 'Bebida Ramune Sabor Original 200ml', gross: 5500, cost: 3200, objetivo: 15, peso: 7 },
+  { code: '7501055300020', name: 'Bebida Ramune Sabor Fresa 200ml', gross: 5500, cost: 3200, objetivo: 12, peso: 6 },
+  { code: '7501055300020', name: 'Bebida Ramune Sabor Melón 200ml', gross: 5500, cost: 3200, objetivo: 10, peso: 6 },
+
+  // ── Productos sin precio ($0.00) para probar el filtro «Sin precio» ──
+  { code: '7509999000010', name: 'Figura Blind Box importación (Sin precio)', gross: 0, cost: 14000, objetivo: 6, peso: 0 },
+  { code: '7509999000027', name: 'Coleccionable vintage en remate (Sin precio)', gross: 0, cost: 0, objetivo: 3, peso: 0 },
+
+  // ── Producto sin costo para probar filtro «Sin costo» ──
+  { code: '7509999000034', name: 'Sticker vinil holográfico anime', gross: 4500, cost: 0, objetivo: 30, peso: 10 },
+
+  // ── Producto sin código de barras ──
+  { code: null, name: 'Separador artesanal acrílico (Sin código)', gross: 2500, cost: 900, objetivo: 14, peso: 5 }
 ]
 
 export const NEGOCIO = {

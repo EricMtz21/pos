@@ -1,15 +1,16 @@
 {
   "name": "pos-offline",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Punto de venta de escritorio, offline-first",
   "main": "out/main/index.cjs",
   "type": "module",
   "private": true,
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=22.23.5"
   },
   "scripts": {
     "dev": "electron-vite dev",
+    "seed": "node scripts/seed-data.js",
     "demo": "electron-vite build && node scripts/demo.js",
     "build": "electron-vite build",
     "preview": "electron-vite preview",

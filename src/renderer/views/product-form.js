@@ -35,8 +35,9 @@ export function openProductForm({ product, lowStockThreshold }) {
         </label>
 
         <label class="field">
-          <span>Precio al público (con IVA) *</span>
-          <input name="price_gross" value="${money(p.price_gross)}" inputmode="decimal" autocomplete="off" required />
+          <span>Precio al público (con IVA)</span>
+          <input name="price_gross" value="${money(p.price_gross)}" inputmode="decimal" autocomplete="off" placeholder="0.00" />
+          <span class="hint">Opcional. Puedes dejarlo en $0.00 si aún no tiene precio.</span>
         </label>
 
         <label class="field">
@@ -77,6 +78,7 @@ export function openProductForm({ product, lowStockThreshold }) {
         const gross = parseMoney(form.price_gross.value)
         const cost = parseMoney(form.cost.value)
         if (gross === null) return (derived.textContent = 'Precio no válido')
+        if (gross === 0) return (derived.textContent = 'Sin precio asignado ($0.00)')
         const net = netFromGross(gross, Number(form.tax_rate.value))
         const m = margin(net, cost)
         derived.textContent = `Sin IVA: ${formatMoney(net)}${m === null ? '' : ` · Margen: ${m.toFixed(1)} %`}`

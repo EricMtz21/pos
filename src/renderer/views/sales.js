@@ -6,6 +6,7 @@ import { confirmModal } from '../components/modal.js'
 import { openPayment } from './payment.js'
 import { showTicket } from './ticket-modal.js'
 import { openDiscount, openLinePrice, openQuickLine } from './sale-dialogs.js'
+import { openProductChooser } from './product-chooser.js'
 import { barcodeSvg } from '../components/barcode.js'
 import { calculateTotals } from '../../shared/business/totals.js'
 import { formatMoney } from '../../shared/money.js'
@@ -264,8 +265,16 @@ export async function renderSales(container) {
     // Si hay un resultado resaltado y el usuario navegó con flechas, gana ese.
     if (results.length > 0 && highlighted > 0) return addProduct(results[highlighted])
 
-    const byCode = await window.api.products.findByCode(text)
-    if (byCode) return addProduct(byCode)
+    const byCode = await window.api.products.findAllByCode(text)
+    if (byCode.length === 1) return addProduct(byCode[0])
+    if (byCode.length > 1) {
+      closeResults()
+      const chosen = await openProductChooser({ code: text, products: byCode })
+      if (chosen) addProduct(chosen)
+      scan.focus()
+      return
+    }
+
     if (results.length > 0) return addProduct(results[highlighted])
 
     const matches = await window.api.products.search({ text, limit: 8 })
@@ -420,11 +429,19 @@ export async function renderSales(container) {
   const disposers = [
     // Escanear en esta pantalla es vender: va al carrito sin importar dónde esté el foco.
     onScan(async (code) => {
-      const producto = await window.api.products.findByCode(code)
-      if (producto) {
+      const matches = await window.api.products.findAllByCode(code)
+      if (matches.length === 1) {
         scan.value = ''
         closeResults()
-        return addProduct(producto)
+        return addProduct(matches[0])
+      }
+      if (matches.length > 1) {
+        scan.value = ''
+        closeResults()
+        const chosen = await openProductChooser({ code, products: matches })
+        if (chosen) addProduct(chosen)
+        scan.focus()
+        return
       }
       toast(`Sin producto con el código ${code}`, 'error')
     }),

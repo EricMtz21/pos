@@ -35,6 +35,7 @@ contextBridge.exposeInMainWorld('api', {
   products: {
     search: (filters) => call('products:search', filters),
     findByCode: (code) => call('products:findByCode', code),
+    findAllByCode: (code) => call('products:findAllByCode', code),
     create: (data) => call('products:create', data),
     update: (id, data) => call('products:update', id, data),
     deactivate: (id) => call('products:deactivate', id),

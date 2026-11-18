@@ -99,30 +99,96 @@ test('ajustes: defaults, persistencia y claves desconocidas', () => {
   assert.throws(() => settings.set({ inventada: 1 }), /desconocido/)
 })
 
-test('productos: CRUD, código único, búsqueda y baja lógica', () => {
+test('productos: CRUD, códigos de barra compartidos, búsqueda y baja lógica', () => {
   const repos = createRepos(openDatabase(':memory:'))
   const { products } = repos
   const p = products.create({ code: ' 123 ', name: ' Café ', price_gross: 5000, price_net: 4310, cost: 3000, stock: 10 })
   assert.equal(p.code, '123')
   assert.equal(p.name, 'Café')
 
-  assert.throws(() => products.create({ code: '123', name: 'Otro' }), /Ya existe un producto con ese código/)
+  // Más de un producto puede tener el mismo código de barras
+  const p2 = products.create({ code: '123', name: 'Café Descafeinado', price_gross: 5500, price_net: 4741, cost: 3200, stock: 5 })
+  assert.equal(p2.code, '123')
+
+  // findAllByCode devuelve todos los productos activos con ese código
+  const compartidos = products.findAllByCode('123')
+  assert.equal(compartidos.length, 2)
+  assert.equal(compartidos[0].id, p.id)
+  assert.equal(compartidos[1].id, p2.id)
+
   assert.throws(() => products.create({ name: 'Malo', price_net: 10.5 }), /centavos/)
   // Varios productos sin código no deben chocar entre sí.
   products.create({ name: 'Sin código A' })
   products.create({ code: '', name: 'Sin código B' })
 
   assert.equal(products.findByCode('123').id, p.id)
-  assert.equal(products.search({ text: 'caf' }).length, 1)
+  assert.equal(products.search({ text: 'caf' }).length, 2)
 
   products.update(p.id, { price_net: 4500 })
   assert.equal(products.get(p.id).price_net, 4500)
 
   products.deactivate(p.id)
-  assert.equal(products.findByCode('123'), null)
-  assert.equal(products.search({ text: 'caf' }).length, 0)
-  assert.equal(products.search({ text: 'caf', includeInactive: true }).length, 1)
+  assert.equal(products.findByCode('123').id, p2.id, 'al desactivar uno, el otro sigue encontrándose')
+  assert.equal(products.findAllByCode('123').length, 1)
+  assert.equal(products.search({ text: 'caf' }).length, 1)
+  assert.equal(products.search({ text: 'caf', includeInactive: true }).length, 2)
   assert.deepEqual(repos.audit.list({ entity: 'product', entityId: p.id }).map((a) => a.action), ['update', 'update', 'create'])
+})
+
+test('productos: filtros de inventario (sin precio, sin costo, duplicados, stock) y ordenamiento', () => {
+  const repos = createRepos(openDatabase(':memory:'))
+  const { products } = repos
+
+  // Producto sin precio ($0)
+  products.create({ code: 'AAA', name: 'Pendiente de precio', price_gross: 0, price_net: 0, cost: 500, stock: 10 })
+  // Producto con precio pero sin costo ($0)
+  products.create({ code: 'BBB', name: 'Galletas sin costo', price_gross: 2500, price_net: 2155, cost: 0, stock: 20 })
+  // Productos con código compartido
+  products.create({ code: 'DUP', name: 'Refresco Cola 500ml', price_gross: 1800, price_net: 1552, cost: 1200, stock: 15 })
+  products.create({ code: 'DUP', name: 'Refresco Manzana 500ml', price_gross: 1800, price_net: 1552, cost: 1200, stock: 8 })
+  // Producto agotado (stock 0)
+  products.create({ code: 'CCC', name: 'Agotado total', price_gross: 1000, price_net: 862, cost: 600, stock: 0 })
+  // Producto sin código
+  products.create({ code: null, name: 'A granel sin código', price_gross: 4000, price_net: 3448, cost: 2500, stock: 30 })
+
+  // Filtro: sin precio
+  const sinPrecio = products.search({ filter: 'no_price' })
+  assert.equal(sinPrecio.length, 1)
+  assert.equal(sinPrecio[0].name, 'Pendiente de precio')
+
+  // Filtro: sin costo
+  const sinCosto = products.search({ filter: 'no_cost' })
+  assert.equal(sinCosto.length, 1)
+  assert.equal(sinCosto[0].name, 'Galletas sin costo')
+
+  // Filtro: código compartido
+  const duplicados = products.search({ filter: 'duplicate_code' })
+  assert.equal(duplicados.length, 2)
+  assert.deepEqual(duplicados.map((d) => d.code), ['DUP', 'DUP'])
+
+  // Filtro: agotados
+  const agotados = products.search({ filter: 'out_of_stock' })
+  assert.equal(agotados.length, 1)
+  assert.equal(agotados[0].name, 'Agotado total')
+
+  // Filtro: con existencias
+  const conStock = products.search({ filter: 'has_stock' })
+  assert.equal(conStock.length, 5)
+
+  // Filtro: sin código
+  const sinCodigo = products.search({ filter: 'no_code' })
+  assert.equal(sinCodigo.length, 1)
+  assert.equal(sinCodigo[0].name, 'A granel sin código')
+
+  // Ordenamiento por precio ascendente
+  const porPrecioAsc = products.search({ orderBy: 'price_asc' })
+  assert.equal(porPrecioAsc[0].price_gross, 0)
+  assert.equal(porPrecioAsc.at(-1).price_gross, 4000)
+
+  // Ordenamiento por stock descendente
+  const porStockDesc = products.search({ orderBy: 'stock_desc' })
+  assert.equal(porStockDesc[0].stock, 30)
+  assert.equal(porStockDesc.at(-1).stock, 0)
 })
 
 test('stock: alerta por umbral global o por producto, y movimientos atómicos', () => {

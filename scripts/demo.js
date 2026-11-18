@@ -116,11 +116,12 @@ function generar() {
       const cuantosProductos = rnd() < 0.62 ? 1 : rnd() < 0.85 ? 2 : 3
       for (let j = 0; j < cuantosProductos; j++) {
         const p = productoAlAzar(CATALOGO)
-        if (lineas.some((l) => l.code === p.code)) continue
+        const pIdx = CATALOGO.indexOf(p)
+        if (lineas.some((l) => l.pIdx === pIdx)) continue
         // De los accesorios baratos se llevan varios; de una figura de $2,000, una.
         const qty = p.gross <= 25900 ? entre(1, 3) : 1
-        lineas.push({ code: p.code, qty })
-        vendidas.set(p.code, (vendidas.get(p.code) ?? 0) + qty)
+        lineas.push({ pIdx, qty })
+        vendidas.set(pIdx, (vendidas.get(pIdx) ?? 0) + qty)
       }
       // La tienda abre a las 11:00 y cierra a las 20:00.
       plan.push({ dia, hora: entre(11, 19), minuto: entre(0, 59), lineas })
@@ -129,22 +130,22 @@ function generar() {
   plan.sort((a, b) => conHora(a.dia, a.hora, a.minuto).localeCompare(conHora(b.dia, b.hora, b.minuto)))
 
   // ── 2. Catálogo, con el stock inicial que deja el final en su sitio ──
-  const porCodigo = new Map()
-  for (const p of CATALOGO) {
+  const porIndice = new Map()
+  CATALOGO.forEach((p, idx) => {
     const tax = p.tax ?? 0.16
-    porCodigo.set(
-      p.code,
+    porIndice.set(
+      idx,
       repos.products.create({
         code: p.code,
         name: p.name,
         price_gross: p.gross,
         price_net: Math.round(p.gross / (1 + tax)),
         cost: p.cost,
-        stock: p.objetivo + (vendidas.get(p.code) ?? 0),
+        stock: p.objetivo + (vendidas.get(idx) ?? 0),
         tax_rate: tax
       })
     )
-  }
+  })
 
   // ── 3. Las ventas, con los repositorios de verdad ──
   const folios = new Map()
@@ -168,7 +169,7 @@ function generar() {
 
   for (const v of plan) {
     const items = v.lineas.map((l) => {
-      const p = porCodigo.get(l.code)
+      const p = porIndice.get(l.pIdx)
       return { productId: p.id, qty: l.qty, unitPrice: p.price_gross }
     })
 

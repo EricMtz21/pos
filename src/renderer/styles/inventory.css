@@ -82,3 +82,266 @@
   background: var(--text-muted);
   opacity: 0.3;
 }
+
+
+/* ── Encabezado y Toolbar de Inventario ────────────────────── */
+.inv-header {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 16px;
+  width: 100%;
+}
+
+/* Fila 1: Búsqueda y Botón Nuevo */
+.inv-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+}
+
+.inv-search {
+  position: relative;
+  flex: 1;
+  max-width: 440px;
+}
+
+.search-kbd {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text-muted);
+}
+
+.inv-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+
+.inv-count-badge {
+  font-size: 13px;
+  font-weight: 500;
+  padding: 7px 12px;
+  background: var(--surface);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* Fila 2: Filtros en una sola fila fija sin desbordarse */
+.inv-filters-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+  width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  padding-bottom: 2px;
+}
+
+.inv-filters-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.filter-pill-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  font-size: 13px;
+  color: var(--text);
+  cursor: pointer;
+  transition: all 0.15s var(--ease);
+  position: relative;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.filter-pill-select:hover {
+  background: var(--surface-2);
+  border-color: color-mix(in srgb, var(--text-muted) 40%, var(--border));
+}
+
+.filter-pill-select:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.filter-pill-select.is-active {
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.filter-pill-select .pill-label {
+  color: var(--text-muted);
+  font-weight: 500;
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.filter-pill-select select.pill-select {
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  border: none;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+  padding: 0 16px 0 0;
+  margin: 0;
+  font-family: inherit;
+}
+
+.filter-pill-select select.pill-select option {
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 500;
+}
+
+.filter-pill-select .pill-caret {
+  position: absolute;
+  right: 10px;
+  pointer-events: none;
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+/* ── Divisor vertical ────────────────────────────────────── */
+.inv-divider {
+  width: 1px;
+  height: 20px;
+  background: var(--border);
+  margin: 0 4px;
+  flex-shrink: 0;
+}
+
+/* ── Pill del filtro activo a la derecha ─────────────────── */
+.active-filter-container {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.active-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+.active-filter-pill.warn {
+  background: rgba(245, 158, 11, 0.15);
+  border-color: rgba(245, 158, 11, 0.4);
+  color: #fbbf24;
+}
+
+.active-filter-pill.orange {
+  background: rgba(249, 115, 22, 0.15);
+  border-color: rgba(249, 115, 22, 0.4);
+  color: #fb923c;
+}
+
+.active-filter-pill.danger {
+  background: rgba(239, 68, 68, 0.15);
+  border-color: rgba(239, 68, 68, 0.4);
+  color: #f87171;
+}
+
+.active-filter-pill.purple {
+  background: rgba(168, 85, 247, 0.15);
+  border-color: rgba(168, 85, 247, 0.4);
+  color: #c084fc;
+}
+
+.active-filter-pill.success {
+  background: rgba(34, 197, 94, 0.15);
+  border-color: rgba(34, 197, 94, 0.4);
+  color: #4ade80;
+}
+
+.active-filter-pill.muted {
+  background: var(--surface-2);
+  border-color: var(--border);
+  color: var(--text-muted);
+}
+
+.btn-remove-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.15);
+  color: inherit;
+  cursor: pointer;
+  padding: 0;
+  margin-left: 2px;
+  transition: background 0.12s var(--ease), transform 0.1s var(--ease);
+}
+
+.btn-remove-pill:hover {
+  background: rgba(255, 255, 255, 0.3);
+  transform: scale(1.1);
+}
+
+.btn-remove-pill .icon {
+  width: 10px;
+  height: 10px;
+}
+
+/* ── Botón Limpiar ────────────────────────────────────────── */
+.btn-clear-all {
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 10px;
+  color: var(--text-muted);
+  border-radius: var(--radius);
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.btn-clear-all:hover {
+  color: #ef4444;
+  background: rgba(239, 68, 68, 0.1);
+}
+
+tr.is-inactive {
+  opacity: 0.65;
+}
+
+.font-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}

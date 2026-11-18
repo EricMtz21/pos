@@ -34,12 +34,21 @@ export function migrate(db, migrations, { beforeMigrate } = {}) {
   )
   const bumpVersion = db.prepare('UPDATE schema_version SET version = ?')
 
-  for (const m of pending) {
-    db.transaction(() => {
-      m.up(db)
-      setVersion.run(m.version)
-      bumpVersion.run(m.version)
-    })()
+  const wasFkOn = db.pragma('foreign_keys', { simple: true }) === 1
+  if (wasFkOn) db.pragma('foreign_keys = OFF')
+
+  try {
+    for (const m of pending) {
+      db.transaction(() => {
+        m.up(db)
+        setVersion.run(m.version)
+        bumpVersion.run(m.version)
+      })()
+    }
+  } finally {
+    if (wasFkOn) {
+      db.pragma('foreign_keys = ON')
+    }
   }
   return { from, to, applied: pending.map((m) => m.version) }
 }

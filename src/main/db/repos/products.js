@@ -42,31 +42,93 @@ export function createProductsRepo(db, { settings, audit }) {
   return {
     get,
 
-    // Búsqueda del escáner: coincidencia exacta por código, solo productos activos.
-    findByCode(code) {
-      return (
-        db.prepare(`${SELECT} WHERE p.code = @code AND p.active = 1`).get({ code: String(code).trim(), threshold: threshold() }) ??
-        null
-      )
+    // Búsqueda del escáner: todos los productos activos con coincidencia exacta por código.
+    findAllByCode(code) {
+      const c = String(code ?? '').trim()
+      if (!c) return []
+      return db
+        .prepare(`${SELECT} WHERE p.code = @code AND p.active = 1 ORDER BY p.name COLLATE NOCASE ASC`)
+        .all({ code: c, threshold: threshold() })
     },
 
-    search({ text = '', lowStockOnly = false, includeInactive = false, limit = 200 } = {}) {
-      const like = `%${text.trim()}%`
+    // Devuelve el primer producto activo con ese código, o null si no existe.
+    findByCode(code) {
+      const all = this.findAllByCode(code)
+      return all[0] ?? null
+    },
+
+    search({
+      text = '',
+      filter = 'all',
+      orderBy = 'name_asc',
+      lowStockOnly = false,
+      includeInactive = false,
+      limit = 500
+    } = {}) {
+      const activeFilter = lowStockOnly ? 'low_stock' : filter
+      const conditions = []
+      const params = {
+        threshold: threshold(),
+        limit
+      }
+
+      if (activeFilter === 'inactive') {
+        conditions.push('p.active = 0')
+      } else if (!includeInactive) {
+        conditions.push('p.active = 1')
+      }
+
+      const trimmedText = text.trim()
+      if (trimmedText) {
+        conditions.push('(p.name LIKE @like OR p.code LIKE @like)')
+        params.like = `%${trimmedText}%`
+      }
+
+      switch (activeFilter) {
+        case 'no_price':
+          conditions.push('p.price_gross = 0')
+          break
+        case 'no_cost':
+          conditions.push('p.cost = 0')
+          break
+        case 'low_stock':
+          conditions.push('p.stock <= COALESCE(p.min_stock, @threshold)')
+          break
+        case 'out_of_stock':
+          conditions.push('p.stock <= 0')
+          break
+        case 'has_stock':
+          conditions.push('p.stock > 0')
+          break
+        case 'no_code':
+          conditions.push("(p.code IS NULL OR TRIM(p.code) = '')")
+          break
+        case 'duplicate_code':
+          conditions.push(
+            "p.code IS NOT NULL AND TRIM(p.code) != '' AND p.code IN (SELECT code FROM products WHERE code IS NOT NULL AND TRIM(code) != '' AND active = 1 GROUP BY code HAVING COUNT(*) > 1)"
+          )
+          break
+        default:
+          break
+      }
+
+      const whereClause = conditions.length ? `WHERE ${conditions.join(' AND ')}` : ''
+
+      const orderMap = {
+        name_asc: 'p.name COLLATE NOCASE ASC',
+        name_desc: 'p.name COLLATE NOCASE DESC',
+        price_asc: 'p.price_gross ASC, p.name COLLATE NOCASE ASC',
+        price_desc: 'p.price_gross DESC, p.name COLLATE NOCASE ASC',
+        stock_asc: 'p.stock ASC, p.name COLLATE NOCASE ASC',
+        stock_desc: 'p.stock DESC, p.name COLLATE NOCASE ASC',
+        recent: 'p.created_at DESC, p.id DESC',
+        oldest: 'p.created_at ASC, p.id ASC'
+      }
+      const orderSql = orderMap[orderBy] || orderMap.name_asc
+
       return db
-        .prepare(
-          `${SELECT}
-           WHERE (@includeInactive = 1 OR p.active = 1)
-             AND (p.name LIKE @like OR p.code LIKE @like)
-             AND (@lowStockOnly = 0 OR p.stock <= COALESCE(p.min_stock, @threshold))
-           ORDER BY p.name LIMIT @limit`
-        )
-        .all({
-          like,
-          lowStockOnly: lowStockOnly ? 1 : 0,
-          includeInactive: includeInactive ? 1 : 0,
-          threshold: threshold(),
-          limit
-        })
+        .prepare(`${SELECT} ${whereClause} ORDER BY ${orderSql} LIMIT @limit`)
+        .all(params)
     },
 
     lowStock() {

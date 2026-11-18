@@ -121,6 +121,7 @@ export function registerIpc({ repos, appInfo, backup, data, updater }) {
 
   handle('products:search', (filters) => products.search(filters))
   handle('products:findByCode', (code) => products.findByCode(code))
+  handle('products:findAllByCode', (code) => products.findAllByCode(code))
   handle('products:create', (data) => products.create(data, { userId: currentUserId() }))
   handle('products:update', (id, data) => products.update(id, data, { userId: currentUserId() }))
   handle('products:deactivate', (id) => products.deactivate(id, { userId: currentUserId() }))
