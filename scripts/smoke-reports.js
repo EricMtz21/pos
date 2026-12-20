@@ -123,6 +123,18 @@ electron.app.whenReady().then(async () => {
   await run(`document.querySelector('[data-preset="hoy"]').click()`)
   await waitFor(`document.querySelectorAll('#r-sales tr[data-sale]').length === 3`, 'el preset Hoy restaura las ventas')
 
+  // El desglose de artículos se abre en la misma tabla, con los precios históricos.
+  await run(`document.querySelector('#r-sales tr[data-sale] [data-act="items"]').click()`)
+  await waitFor(`document.querySelector('.sale-items-detail table')`, 'Ver productos despliega el detalle')
+  const detalleVenta = await run(`[...document.querySelector('.sale-items-detail tbody tr').cells].map(c => c.textContent.trim())`)
+  check(
+    detalleVenta[0] && detalleVenta.slice(1).join('|') === '5|$18.00|—|$90.00',
+    `cantidad y precios históricos del detalle: ${detalleVenta.join(' | ')}`
+  )
+  check(await run(`!document.querySelector('#ticket-text')`), 'Ver productos no abre ni imprime el ticket')
+  await run(`document.querySelector('#r-sales tr[data-sale] [data-act="items"]').click()`)
+  check(await run(`!document.querySelector('.sale-items-detail')`), 'el mismo botón oculta el detalle')
+
   // ── Corte de caja (Ctrl+B) ──
   const backupsAntes = existsSync(join(dataDir, 'backups')) ? readdirSync(join(dataDir, 'backups')).length : 0
 

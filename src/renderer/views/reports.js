@@ -45,6 +45,9 @@ export async function renderReports(container) {
   let [from, to] = PRESETS.hoy()
   let folio = ''
   let data = null
+  let expandedSaleId = null
+  let expandedSale = null
+  let saleItemsRequest = 0
 
   container.innerHTML = `
     <div class="report-bar">
@@ -135,8 +138,75 @@ export async function renderReports(container) {
   const empty = (cols, text, ic) => `<tr><td colspan="${cols}" class="table-empty">
     <div class="empty-block">${icon(ic)}<span>${text}</span></div></td></tr>`
 
+  function renderSales() {
+    const sales = data.sales
+    $('#r-sales').innerHTML = sales.length
+      ? sales
+          .map((s) => {
+            const isExpanded = expandedSaleId === s.id
+            const saleRow = `<tr data-sale="${s.id}" class="${s.status === 'cancelled' ? 'cancelled' : ''}">
+              <td>${escape(s.folio)}</td>
+              <td class="muted">${s.created_at.slice(11, 16)}</td>
+              <td class="muted">${escape(s.user_name) || '—'}</td>
+              <td class="num">${s.items}</td>
+              <td class="muted">${METHOD_LABELS[s.payment_method] ?? escape(s.payment_method)}</td>
+              <td class="num"><strong>${formatMoney(s.total)}</strong></td>
+              <td><span class="badge ${s.status === 'cancelled' ? 'warn' : ''}">${STATUS_LABELS[s.status] ?? s.status}</span></td>
+              <td><div class="row-actions">
+                <button class="btn ghost" data-act="items" aria-expanded="${isExpanded}" aria-label="${
+                  isExpanded ? 'Ocultar productos' : 'Ver productos'
+                }">${icon('package')}<span>Productos</span></button>
+                <button class="btn ghost icon-only" data-act="ticket" aria-label="Ver ticket">${icon('printer')}</button>
+                ${
+                  s.status === 'completed' && allowed('returns:create')
+                    ? `<button class="btn ghost icon-only" data-act="return" aria-label="Devolver">${icon('refresh-cw')}</button>`
+                    : ''
+                }
+                ${
+                  s.status === 'completed' && allowed('sales:cancel')
+                    ? `<button class="btn ghost icon-only danger" data-act="cancel" aria-label="Cancelar venta">${icon('x')}</button>`
+                    : ''
+                }
+              </div></td>
+            </tr>`
+
+            if (!isExpanded) return saleRow
+
+            const detail = expandedSale
+              ? `<div class="sale-items-detail">
+                  <h4>Productos de ${escape(s.folio)}</h4>
+                  ${
+                    expandedSale.items.length
+                      ? `<table>
+                          <thead><tr><th>Producto</th><th class="num">Cantidad</th><th class="num">Precio unitario</th><th class="num">Descuento</th><th class="num">Importe cobrado</th></tr></thead>
+                          <tbody>${expandedSale.items
+                            .map((item) => {
+                              const discount = (item.discount ?? 0) + (item.discount_share ?? 0)
+                              const charged = item.line_total - (item.discount_share ?? 0)
+                              return `<tr>
+                                <td>${escape(item.name_snapshot)}</td>
+                                <td class="num">${item.qty}</td>
+                                <td class="num">${formatMoney(item.unit_price)}</td>
+                                <td class="num">${discount ? `-${formatMoney(discount)}` : '—'}</td>
+                                <td class="num"><strong>${formatMoney(charged)}</strong></td>
+                              </tr>`
+                            })
+                            .join('')}</tbody>
+                        </table>`
+                      : '<p class="hint">Esta venta no tiene productos registrados.</p>'
+                  }
+                </div>`
+              : '<div class="sale-items-detail hint">Cargando productos…</div>'
+
+            return `${saleRow}<tr class="sale-items-row"><td colspan="8">${detail}</td></tr>`
+          })
+          .join('')
+      : empty(8, folio ? `Ninguna venta con folio «${escape(folio)}».` : 'Sin ventas en el periodo.', 'shopping-cart')
+    hydrateIcons($('#r-sales'))
+  }
+
   function render() {
-    const { summary, byMethod, byDay, topProducts, sales, cuts } = data
+    const { summary, byMethod, byDay, topProducts, cuts } = data
 
     // Dos bloques que cuentan la misma historia que el dinero: lo que se vendió,
     // y lo que queda después de restar comisiones y devoluciones.
@@ -233,35 +303,7 @@ export async function renderReports(container) {
       )
       .join('')
 
-    $('#r-sales').innerHTML = sales.length
-      ? sales
-          .map(
-            (s) => `<tr data-sale="${s.id}" class="${s.status === 'cancelled' ? 'cancelled' : ''}">
-              <td>${escape(s.folio)}</td>
-              <td class="muted">${s.created_at.slice(11, 16)}</td>
-              <td class="muted">${escape(s.user_name) || '—'}</td>
-              <td class="num">${s.items}</td>
-              <td class="muted">${METHOD_LABELS[s.payment_method] ?? escape(s.payment_method)}</td>
-              <td class="num"><strong>${formatMoney(s.total)}</strong></td>
-              <td><span class="badge ${s.status === 'cancelled' ? 'warn' : ''}">${STATUS_LABELS[s.status] ?? s.status}</span></td>
-              <td><div class="row-actions">
-                <button class="btn ghost icon-only" data-act="ticket" aria-label="Ver ticket">${icon('printer')}</button>
-                ${
-                  s.status === 'completed' && allowed('returns:create')
-                    ? `<button class="btn ghost icon-only" data-act="return" aria-label="Devolver">${icon('refresh-cw')}</button>`
-                    : ''
-                }
-                ${
-                  s.status === 'completed' && allowed('sales:cancel')
-                    ? `<button class="btn ghost icon-only danger" data-act="cancel" aria-label="Cancelar venta">${icon('x')}</button>`
-                    : ''
-                }
-              </div></td>
-            </tr>`
-          )
-          .join('')
-      : empty(8, folio ? `Ninguna venta con folio «${escape(folio)}».` : 'Sin ventas en el periodo.', 'shopping-cart')
-    hydrateIcons($('#r-sales'))
+    renderSales()
 
     $('#r-cuts').innerHTML = cuts.length
       ? cuts
@@ -313,6 +355,26 @@ export async function renderReports(container) {
     const id = Number(e.target.closest('[data-sale]').dataset.sale)
 
     try {
+      if (act === 'items') {
+        if (expandedSaleId === id) {
+          expandedSaleId = null
+          expandedSale = null
+          saleItemsRequest++
+          renderSales()
+          return
+        }
+
+        expandedSaleId = id
+        expandedSale = null
+        const request = ++saleItemsRequest
+        renderSales()
+        const sale = await window.api.sales.get(id)
+        if (request !== saleItemsRequest || expandedSaleId !== id) return
+        if (!sale) throw new Error('Venta no encontrada')
+        expandedSale = sale
+        return renderSales()
+      }
+
       const sale = await window.api.sales.get(id)
       if (act === 'ticket') return showTicket(sale)
 
@@ -338,6 +400,11 @@ export async function renderReports(container) {
         return refresh()
       }
     } catch (err) {
+      if (act === 'items' && expandedSaleId === id) {
+        expandedSaleId = null
+        expandedSale = null
+        renderSales()
+      }
       toast(err.message, 'error')
     }
   })

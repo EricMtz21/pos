@@ -176,6 +176,36 @@
   max-height: 340px;
 }
 
+.sale-items-row > td {
+  padding: 0;
+  white-space: normal;
+}
+
+.sale-items-detail {
+  padding: 14px 18px 18px;
+  background: var(--surface-2);
+}
+
+.sale-items-detail h4 {
+  margin-bottom: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.sale-items-detail table {
+  background: var(--surface);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.sale-items-detail th {
+  position: static;
+}
+
+.sale-items-detail .hint {
+  margin: 0;
+}
+
 tr.cancelled td {
   color: var(--text-muted);
   text-decoration: line-through;

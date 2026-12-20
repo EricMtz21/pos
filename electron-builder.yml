@@ -55,6 +55,7 @@ win:
     - '!node_modules/better-sqlite3/prebuilds/win32-arm64.node'
 
 nsis:
+  artifactName: POS-Offline-Setup-${version}.${ext}
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true
